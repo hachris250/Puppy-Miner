@@ -1779,7 +1779,7 @@
       const rankBanner = `
         <div class="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-white/[0.03] border border-white/10 text-[11px]">
           <span class="text-slate-400">${state.lang === 'ja' ? 'あなたの順位' : 'Your Rank'}: <strong class="text-amber-300 font-mono">#${myRankNum}</strong> / ${ranked.length}</span>
-          <span class="text-emerald-400 font-mono font-bold">${state.lang === 'ja' ? '毎日 +50/日' : '+50/day'}</span>
+          <span class="text-amber-300 font-mono font-bold">🐶 $PUPPY</span>
         </div>
       `;
 
@@ -1791,7 +1791,7 @@
         const tagText = item.isYou ? ` ${youTag}` : '';
         const subText = item.isYou
           ? (state.lang === 'ja' ? 'あなたの残高' : 'Your Balance')
-          : (state.lang === 'ja' ? 'マイナー (毎日 +50)' : 'Miner (+50/day)');
+          : (state.lang === 'ja' ? 'パピーマイナー' : 'Puppy Miner');
 
         const dividerHtml = dividerBefore
           ? `<div class="text-center text-[10px] text-slate-500 font-mono py-0.5">•••</div>`
