@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Puppy Miner — Telegram Mini App</title>
-    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script src='//libtl.com/sdk.js' data-zone='11071335' data-sdk='show_11071335'></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.tailwindcss.com"></script>
@@ -1143,12 +1143,18 @@
         '⏳'
       );
 
-      const adPromise =
-        typeof window.show_11071335 === 'function'
-          ? window.show_11071335()
-          : Promise.resolve();
+      if (typeof window.show_11071335 !== 'function') {
+        isAdShowing = false;
+        showToast(
+          state.lang === 'ja'
+            ? '広告SDKの読み込みに失敗しました。再読み込みしてください。'
+            : 'Ad SDK failed to load. Please reopen the app.',
+          '⚠️'
+        );
+        return;
+      }
 
-      adPromise
+      window.show_11071335()
         .then(() => {
           isAdShowing = false;
           if (typeof onSuccess === 'function') {
