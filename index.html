@@ -693,6 +693,8 @@
       invitedCount: 0,
       unclaimedRef: 0,
       totalRefEarned: 0,
+      referredBy: null,
+      refMiningEarned: 0,
       walletAddress: '',
       hapticEnabled: true,
       soundEnabled: true,
@@ -886,6 +888,8 @@
           invitedCount: state.invitedCount,
           unclaimedRef: state.unclaimedRef,
           totalRefEarned: state.totalRefEarned,
+          referredBy: state.referredBy,
+          refMiningEarned: state.refMiningEarned,
           walletAddress: state.walletAddress,
           adSets: state.adSets,
           achievements: state.achievements,
@@ -915,6 +919,8 @@
         state.invitedCount = Number(p.invitedCount || 0);
         state.unclaimedRef = Number(p.unclaimedRef || 0);
         state.totalRefEarned = Number(p.totalRefEarned || 0);
+        state.referredBy = p.referredBy ? Number(p.referredBy) : null;
+        state.refMiningEarned = Number(p.refMiningEarned || 0);
         state.walletAddress = p.walletAddress || '';
         if (Array.isArray(p.adSets) && p.adSets.length === 3) state.adSets = p.adSets;
         if (Array.isArray(p.achievements) && p.achievements.length === 4) state.achievements = p.achievements;
@@ -1054,20 +1060,22 @@
           return;
         }
 
-        if (!existingUser) {
-          let referrerId = null;
-          let welcomeBonus = 0;
-          if (startParam && startParam.startsWith('ref_')) {
-            const parsedRef = Number(startParam.replace('ref_', '').trim());
-            if (parsedRef && parsedRef !== tgId) {
-              referrerId = parsedRef;
-              welcomeBonus = 50;
-            }
+        let parsedRefId = null;
+        if (startParam && startParam.startsWith('ref_')) {
+          const candidate = Number(startParam.replace('ref_', '').trim());
+          if (candidate && candidate !== tgId) {
+            parsedRefId = candidate;
           }
+        }
 
-          state.balance = Math.max(state.balance, welcomeBonus);
+        if (!existingUser) {
+          const referrerId = parsedRefId;
+          const welcomeBonus = referrerId ? 50 : 0;
+
+          state.referredBy = referrerId;
+          state.balance = Number((state.balance + welcomeBonus).toFixed(2));
           if (welcomeBonus > 0) {
-            recordTransaction('Welcome Bonus (Referral)', 'ウェルカムボーナス（紹介）', welcomeBonus);
+            recordTransaction('Welcome Bonus (+50 Referral)', 'ウェルカムボーナス（+50 紹介）', welcomeBonus);
           }
 
           await db.from('users').insert([{
@@ -1109,14 +1117,52 @@
             state.cycleStartedAt = existingUser.cycle_started_at || state.cycleStartedAt;
             syncMiningProgressFromElapsed();
           }
+
+          // If user had no referrer yet and opened with a valid ref_ link, attach referrer & grant +50 welcome bonus once
+          if (!existingUser.referred_by && !state.referredBy && parsedRefId) {
+            state.referredBy = parsedRefId;
+            state.balance = Number((state.balance + 50).toFixed(2));
+            recordTransaction('Welcome Bonus (+50 Referral)', 'ウェルカムボーナス（+50 紹介）', 50);
+            await db.from('users').update({
+              referred_by: parsedRefId,
+              balance: Number(state.balance.toFixed(2)),
+              updated_at: new Date().toISOString()
+            }).eq('tg_id', tgId);
+
+            const { data: refOwner } = await db
+              .from('users')
+              .select('tg_id, unclaimed_ref_bonus, total_ref_earned')
+              .eq('tg_id', parsedRefId)
+              .maybeSingle();
+            if (refOwner) {
+              await db.from('users').update({
+                unclaimed_ref_bonus: Number(refOwner.unclaimed_ref_bonus || 0) + 50,
+                total_ref_earned: Number(refOwner.total_ref_earned || 0) + 50,
+                updated_at: new Date().toISOString()
+              }).eq('tg_id', parsedRefId);
+            }
+          }
         }
 
-        const { count: refCount } = await db
+        const { data: invitedRows } = await db
           .from('users')
-          .select('*', { count: 'exact', head: true })
+          .select('tg_id, username, first_name, balance, session_mined')
           .eq('referred_by', tgId);
-        if (typeof refCount === 'number') {
-          state.invitedCount = Math.max(state.invitedCount, refCount);
+
+        if (Array.isArray(invitedRows)) {
+          state.invitedCount = invitedRows.length;
+          // 10% share from invited friends' active/claimed mining volume
+          const tenPctTotal = invitedRows.reduce((sum, inv) => {
+            const minedVol = Number(inv.session_mined || 0) + Number(inv.balance || 0);
+            return sum + (minedVol * 0.10);
+          }, 0);
+          const computedTenPct = Number(tenPctTotal.toFixed(2));
+          if (computedTenPct > state.refMiningEarned) {
+            const delta10Pct = Number((computedTenPct - state.refMiningEarned).toFixed(2));
+            state.refMiningEarned = computedTenPct;
+            state.unclaimedRef = Number((state.unclaimedRef + delta10Pct).toFixed(2));
+            state.totalRefEarned = Number((state.totalRefEarned + delta10Pct).toFixed(2));
+          }
         }
 
         setDbStatusDot(true);
@@ -1863,6 +1909,11 @@
           tg.expand();
           tgUser = tg.initDataUnsafe?.user || null;
           startParam = tg.initDataUnsafe?.start_param || '';
+        }
+        if (!startParam) {
+          const urlParams = new URLSearchParams(window.location.search);
+          startParam = urlParams.get('startapp') || urlParams.get('tgWebAppStartParam') || '';
+        }
         }
       } catch (e) {}
 
