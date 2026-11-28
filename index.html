@@ -1168,6 +1168,7 @@
         setDbStatusDot(true);
         saveProgressToDatabase();
         renderAll();
+        fetchCommunityMinersForBoard();
       } catch (e) {
         setDbStatusDot(false);
       }
@@ -1649,22 +1650,169 @@
       `).join('');
     }
 
+    const JP_SURNAMES = [
+      'sato', 'suzuki', 'takahashi', 'tanaka', 'watanabe', 'ito', 'yamamoto', 'nakamura', 'kobayashi', 'kato',
+      'yoshida', 'yamada', 'sasaki', 'yamaguchi', 'matsumoto', 'inoue', 'kimura', 'hayashi', 'shimizu', 'yamazaki',
+      'mori', 'abe', 'ikeda', 'hashimoto', 'yamashita', 'ishikawa', 'nakajima', 'maeda', 'fujita', 'ogawa',
+      'goto', 'okada', 'hasegawa', 'murakami', 'kondo', 'ishii', 'saito', 'sakamoto', 'endo', 'aoki',
+      'fujii', 'nishimura', 'fukuda', 'ota', 'miura', 'fujiwara', 'okamoto', 'matsuda', 'nakagawa', 'nakano'
+    ];
+
+    const JP_GIVEN = [
+      'ren', 'haruto', 'yuto', 'sota', 'yuki', 'hayato', 'daiki', 'kaito', 'shota', 'ryo',
+      'kenta', 'naoki', 'takumi', 'sora', 'akira', 'riku', 'minato', 'hinata', 'tsubasa', 'kouki',
+      'yui', 'aoi', 'hina', 'sakura', 'riko', 'miku', 'hinako', 'nanami', 'ayaka', 'honoka',
+      'mei', 'koharu', 'rio', 'yuna', 'kanon', 'ichika', 'kotone', 'sumire', 'haruka', 'momo'
+    ];
+
+    const BOARD_EPOCH_MS = Date.UTC(2026, 0, 1, 0, 0, 0);
+
+    function getDaysSinceEpoch() {
+      return Math.max(0, Math.floor((Date.now() - BOARD_EPOCH_MS) / (24 * 60 * 60 * 1000)));
+    }
+
+    function getTop100JapaneseMiners() {
+      const daysElapsed = getDaysSinceEpoch();
+      const dailyBoost = daysElapsed * 50;
+      const list = [];
+
+      for (let i = 0; i < 100; i++) {
+        const surname = JP_SURNAMES[i % JP_SURNAMES.length];
+        const given = JP_GIVEN[(i * 7 + Math.floor(i / JP_SURNAMES.length) * 3) % JP_GIVEN.length];
+        const suffix = (i % 10 === 0) ? '' : `_${(i * 13 + 17) % 99}`;
+        const handle = `@${surname}_${given}${suffix}`;
+
+        // Rank #1 starts at exactly 5,000 coins on Day 0, then steps down smoothly across 100 miners
+        const baseCoins = Math.max(400, Math.round(5000 - (i * 45.5)));
+        const coins = baseCoins + dailyBoost;
+
+        list.push({
+          id: `jp_${i + 1}`,
+          username: handle,
+          coins: coins,
+          isBot: true,
+          isYou: false
+        });
+      }
+
+      return list;
+    }
+
+    let realCommunityMiners = [];
+
+    async function fetchCommunityMinersForBoard() {
+      if (!db) return;
+      try {
+        const { data } = await db
+          .from('users')
+          .select('tg_id, username, first_name, balance')
+          .order('balance', { ascending: false })
+          .limit(50);
+
+        if (Array.isArray(data)) {
+          realCommunityMiners = data.map(u => ({
+            id: `u_${u.tg_id}`,
+            tgId: Number(u.tg_id),
+            username: u.username || u.first_name || `@user_${u.tg_id}`,
+            coins: Math.floor(Number(u.balance || 0)),
+            isBot: false,
+            isYou: Number(u.tg_id) === Number(state.tgId)
+          }));
+          renderLeaderboard();
+        }
+      } catch (e) {}
+    }
+
     function renderLeaderboard() {
       const container = document.getElementById('leaderboard-list');
       if (!container) return;
+
+      const jpMiners = getTop100JapaneseMiners();
+      const myCoins = Math.floor(Number(state.balance || 0));
       const youTag = state.lang === 'ja' ? '(あなた)' : '(You)';
-      container.innerHTML = `
-        <div class="flex items-center justify-between p-2 rounded-xl bg-amber-500/15 border border-amber-400/40">
-          <div class="flex items-center gap-2.5 min-w-0">
-            <span class="w-6 h-6 rounded-lg bg-white/5 flex items-center justify-center text-xs font-bold shrink-0">👑</span>
-            <div class="min-w-0">
-              <div class="text-xs font-bold text-amber-300 truncate">${state.username} ${youTag}</div>
-              <div class="text-[10px] text-slate-400">⚡ 2 $PUPPY/hr (48/24h)</div>
-            </div>
-          </div>
-          <div class="text-xs font-mono font-extrabold text-amber-300 shrink-0">${Math.floor(state.balance).toLocaleString()} $PUPPY</div>
+
+      const combinedMap = new Map();
+      jpMiners.forEach(m => combinedMap.set(m.id, m));
+
+      realCommunityMiners.forEach(m => {
+        if (m.isYou) {
+          combinedMap.set(`u_${state.tgId}`, {
+            id: `u_${state.tgId}`,
+            username: state.username,
+            coins: Math.max(myCoins, m.coins),
+            isBot: false,
+            isYou: true
+          });
+        } else {
+          combinedMap.set(m.id, m);
+        }
+      });
+
+      // Always ensure current user is included in the leaderboard
+      combinedMap.set(`u_${state.tgId}`, {
+        id: `u_${state.tgId}`,
+        username: state.username,
+        coins: myCoins,
+        isBot: false,
+        isYou: true
+      });
+
+      const ranked = Array.from(combinedMap.values()).sort((a, b) => {
+        if (b.coins !== a.coins) return b.coins - a.coins;
+        if (a.isYou) return -1;
+        if (b.isYou) return 1;
+        return a.username.localeCompare(b.username);
+      });
+
+      const myRankIndex = ranked.findIndex(item => item.isYou);
+      const myRankNum = myRankIndex >= 0 ? myRankIndex + 1 : ranked.length;
+
+      // Show top 10 entries + user's exact rank card if outside top 10
+      const visibleRows = [];
+      for (let i = 0; i < Math.min(10, ranked.length); i++) {
+        visibleRows.push({ item: ranked[i], rank: i + 1 });
+      }
+      if (myRankIndex >= 10) {
+        visibleRows.push({ item: ranked[myRankIndex], rank: myRankNum, dividerBefore: true });
+      }
+
+      const rankBanner = `
+        <div class="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-white/[0.03] border border-white/10 text-[11px]">
+          <span class="text-slate-400">${state.lang === 'ja' ? 'あなたの順位' : 'Your Rank'}: <strong class="text-amber-300 font-mono">#${myRankNum}</strong> / ${ranked.length}</span>
+          <span class="text-emerald-400 font-mono font-bold">${state.lang === 'ja' ? '毎日 +50/日' : '+50/day'}</span>
         </div>
       `;
+
+      const rowsHtml = visibleRows.map(({ item, rank, dividerBefore }) => {
+        const medal = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : `#${rank}`;
+        const highlightClass = item.isYou
+          ? 'bg-amber-500/20 border-amber-400/50 text-amber-300'
+          : 'bg-white/[0.02] border-white/5 text-white';
+        const tagText = item.isYou ? ` ${youTag}` : '';
+        const subText = item.isYou
+          ? (state.lang === 'ja' ? 'あなたの残高' : 'Your Balance')
+          : (state.lang === 'ja' ? 'マイナー (毎日 +50)' : 'Miner (+50/day)');
+
+        const dividerHtml = dividerBefore
+          ? `<div class="text-center text-[10px] text-slate-500 font-mono py-0.5">•••</div>`
+          : '';
+
+        return `
+          ${dividerHtml}
+          <div class="flex items-center justify-between p-2 rounded-xl border ${highlightClass}">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="w-6 h-6 rounded-lg bg-white/5 flex items-center justify-center text-xs font-extrabold shrink-0">${medal}</span>
+              <div class="min-w-0">
+                <div class="text-xs font-bold truncate">${item.username}${tagText}</div>
+                <div class="text-[10px] text-slate-400">${subText}</div>
+              </div>
+            </div>
+            <div class="text-xs font-mono font-extrabold shrink-0">${Number(item.coins || 0).toLocaleString()} $PUPPY</div>
+          </div>
+        `;
+      }).join('');
+
+      container.innerHTML = rankBanner + rowsHtml;
     }
 
     // =========================================================
@@ -1913,7 +2061,6 @@
         if (!startParam) {
           const urlParams = new URLSearchParams(window.location.search);
           startParam = urlParams.get('startapp') || urlParams.get('tgWebAppStartParam') || '';
-        }
         }
       } catch (e) {}
 
