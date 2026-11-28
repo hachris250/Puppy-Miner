@@ -221,9 +221,6 @@
 
           <div class="text-right">
             <div id="countdown-timer" class="text-sm font-black font-mono text-amber-300 tracking-tight">24:00:00</div>
-            <button type="button" onclick="fastForwardCycleDemo()" class="text-[10px] font-semibold text-cyan-400 hover:text-cyan-300 underline" data-i18n="demo_finish_btn">
-              Finish 24h (Test)
-            </button>
           </div>
         </div>
 
@@ -304,7 +301,7 @@
           </div>
         </div>
 
-        <!-- 1. Daily Check-in Streak Card -->
+        <!-- 1. Daily Check-in Streak Card (7, 12, 17, 22, 27, 32, 40) -->
         <div class="glass-card rounded-2xl p-4 border border-amber-500/25 space-y-3">
           <div class="flex items-center justify-between">
             <div class="flex items-center gap-2">
@@ -675,6 +672,7 @@
     const CYCLE_DURATION_SEC = 24 * 60 * 60;
     const HOURLY_MINING_RATE = 2; // 2 $PUPPY/hr = 48 $PUPPY/24h
     const DAILY_MINING_CAP = 48;
+    const DAILY_STREAK_REWARDS = [7, 12, 17, 22, 27, 32, 40];
 
     const state = {
       tgId: 849201743,
@@ -720,7 +718,6 @@
         cycle_active_title: '24h Mining Active (Stops at 24h)',
         cycle_completed_title: '24h Mining Completed! Claim Now',
         daily_target_label: 'Rate:',
-        demo_finish_btn: 'Finish 24h (Test)',
         start_24h_mining: 'START 24H MINING',
         mining_in_progress: 'MINING (24H)',
         claim_24h_btn: 'CLAIM 48 $PUPPY',
@@ -795,7 +792,6 @@
         cycle_active_title: '24時間マイニング中（24時間で停止）',
         cycle_completed_title: '24時間完了！Claimしてください',
         daily_target_label: 'レート:',
-        demo_finish_btn: '24時間終了テスト',
         start_24h_mining: '24時間マイニング開始',
         mining_in_progress: 'マイニング中 (24H)',
         claim_24h_btn: '48 $PUPPY を受取',
@@ -864,7 +860,7 @@
     };
 
     function getStorageKey(tgId) {
-      return `puppy_miner_v3_${tgId}`;
+      return `puppy_miner_v4_${tgId}`;
     }
 
     function getTodayISO() {
@@ -1184,31 +1180,15 @@
       );
     }
 
-    function fastForwardCycleDemo() {
-      if (state.cycleStatus !== 'active') return;
-      state.cycleRemainingSec = 0;
-      state.cycleStatus = 'completed';
-      state.miningBalance = DAILY_MINING_CAP;
-      saveProgressToDatabase();
-      showToast(
-        state.lang === 'ja'
-          ? '24時間完了！タップしてClaimしてください。'
-          : '24h complete! Tap the orb to Claim.',
-        '⏰'
-      );
-      updateUI();
-    }
-
     // =========================================================
-    // DAILY CHECK-IN, AD VIDEOS, ACHIEVEMENTS & 30-DAY ELIGIBILITY
+    // DAILY CHECK-IN (7, 12, 17, 22, 27, 32, 40), AD VIDEOS & ELIGIBILITY
     // =========================================================
     function renderStreak() {
       const grid = document.getElementById('streak-grid');
       if (!grid) return;
-      const rewards = ['100', '250', '500', '1K', '1.5K', '2.5K', '5K'];
       const modDay = state.dailyStreak % 7;
 
-      grid.innerHTML = rewards.map((amt, idx) => {
+      grid.innerHTML = DAILY_STREAK_REWARDS.map((amt, idx) => {
         const day = idx + 1;
         const isDone = state.dailyClaimedToday ? day <= (modDay === 0 ? 7 : modDay) : day <= modDay;
         const isNext = !state.dailyClaimedToday && day === (modDay % 7) + 1;
@@ -1247,9 +1227,8 @@
         return;
       }
       const nextStreak = state.dailyStreak + 1;
-      const dayRewards = [100, 250, 500, 1000, 1500, 2500, 5000];
       const rewardIdx = ((nextStreak - 1) % 7);
-      const reward = dayRewards[rewardIdx] || 100;
+      const reward = DAILY_STREAK_REWARDS[rewardIdx] ?? 7;
 
       state.dailyStreak = nextStreak;
       state.lastCheckinDate = getTodayISO();
@@ -1261,7 +1240,7 @@
       saveProgressToDatabase();
       triggerHaptic(30);
       playTone(880, 0.15, 'sine');
-      showToast(`+${reward.toLocaleString()} $PUPPY!`, '🔥');
+      showToast(`+${reward} $PUPPY!`, '🔥');
       renderStreak();
       renderEligibilityTask();
       updateUI();
