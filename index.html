@@ -213,7 +213,7 @@
                 <span id="cycle-state-badge" class="px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 text-[9px] font-extrabold uppercase">READY</span>
               </div>
               <div class="text-[11px] text-slate-400">
-                <span data-i18n="daily_target_label">Daily Rate:</span>
+                <span data-i18n="daily_target_label">Rate:</span>
                 <span class="font-mono font-bold text-amber-300">2 / hr • 48 / 24h</span>
               </div>
             </div>
@@ -291,20 +291,42 @@
       </section>
 
       <!-- ========================================================= -->
-      <!-- TAB 2: TASKS (AD VIDEOS x3, REFERRAL ACHIEVEMENTS, ELIGIBILITY) -->
+      <!-- TAB 2: TASKS (DAILY CHECK-IN, AD VIDEOS x3, ACHIEVEMENTS, ELIGIBILITY) -->
       <!-- ========================================================= -->
       <section id="tab-tasks" class="tab-pane space-y-4">
         <div class="flex items-center justify-between">
           <div>
             <h2 class="text-lg font-extrabold text-white" data-i18n="tasks_title">Missions & Achievements</h2>
-            <p class="text-xs text-slate-400" data-i18n="tasks_subtitle">Watch ad videos (+9 $PUPPY) & unlock invite milestones.</p>
+            <p class="text-xs text-slate-400" data-i18n="tasks_subtitle">Daily check-in, ad videos (+9 $PUPPY) & invite milestones.</p>
           </div>
           <div class="px-3 py-1.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-xs font-bold text-amber-400">
             🎯 <span id="tasks-completed-count">0</span>/<span id="tasks-total-count">8</span>
           </div>
         </div>
 
-        <!-- Ad Video Tasks (3 Sets x 3 Videos = 9 $PUPPY each) -->
+        <!-- 1. Daily Check-in Streak Card -->
+        <div class="glass-card rounded-2xl p-4 border border-amber-500/25 space-y-3">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="text-lg">🔥</span>
+              <div>
+                <h3 class="text-sm font-extrabold text-white" data-i18n="daily_checkin">Daily Check-in</h3>
+                <p class="text-[11px] text-slate-400">
+                  <span data-i18n="current_streak_label">Current Streak:</span>
+                  <span id="daily-streak-count" class="font-mono font-bold text-amber-300">0</span>
+                  <span data-i18n="days_unit">days</span>
+                </p>
+              </div>
+            </div>
+            <button id="daily-claim-btn" type="button" onclick="claimDailyStreak()" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs transition active:scale-95">
+              <span data-i18n="checkin_btn">Claim Daily</span>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-7 gap-1.5 text-center" id="streak-grid"></div>
+        </div>
+
+        <!-- 2. Ad Video Tasks (3 Sets x 3 Videos = 9 $PUPPY each) -->
         <div class="space-y-2.5">
           <h3 class="text-xs font-bold uppercase tracking-wider text-cyan-300 px-1" data-i18n="ad_video_tasks_header">
             Ad Video Tasks (3 Videos per Set • +9 $PUPPY)
@@ -312,7 +334,7 @@
           <div id="ad-tasks-container" class="space-y-2.5"></div>
         </div>
 
-        <!-- Invite Achievements (3, 10, 50, 100 Friends) -->
+        <!-- 3. Invite Achievements (3, 10, 50, 100 Friends) -->
         <div class="space-y-2.5">
           <h3 class="text-xs font-bold uppercase tracking-wider text-emerald-400 px-1" data-i18n="achievements_header">
             Referral Achievements
@@ -320,7 +342,7 @@
           <div id="achievement-tasks-container" class="space-y-2.5"></div>
         </div>
 
-        <!-- Final Task: Withdrawal Eligibility Requirements -->
+        <!-- 4. Final Task: Withdrawal Eligibility Requirements (Includes 30-Day Streak) -->
         <div class="glass-card rounded-2xl p-4 border border-amber-400/30 space-y-3">
           <div class="flex items-center justify-between">
             <div class="flex items-center gap-2">
@@ -340,19 +362,24 @@
           </div>
 
           <div class="space-y-2 text-xs">
-            <div id="req-tasks-row" class="flex items-center justify-between p-2.5 rounded-xl bg-white/[0.03] border border-white/5">
+            <div class="flex items-center justify-between p-2.5 rounded-xl bg-white/[0.03] border border-white/5">
               <span class="text-slate-200 font-semibold" data-i18n="req_200_tasks">1. Complete 200 Tasks</span>
               <span id="req-tasks-val" class="font-mono font-bold text-amber-300">0 / 200</span>
             </div>
 
-            <div id="req-bal-row" class="flex items-center justify-between p-2.5 rounded-xl bg-white/[0.03] border border-white/5">
+            <div class="flex items-center justify-between p-2.5 rounded-xl bg-white/[0.03] border border-white/5">
               <span class="text-slate-200 font-semibold" data-i18n="req_5000_bal">2. Have 5,000 $PUPPY in Available Balance</span>
               <span id="req-bal-val" class="font-mono font-bold text-amber-300">0 / 5,000</span>
             </div>
 
-            <div id="req-ref-row" class="flex items-center justify-between p-2.5 rounded-xl bg-white/[0.03] border border-white/5">
+            <div class="flex items-center justify-between p-2.5 rounded-xl bg-white/[0.03] border border-white/5">
               <span class="text-slate-200 font-semibold" data-i18n="req_3_invites">3. Invite at least 3 Friends</span>
               <span id="req-ref-val" class="font-mono font-bold text-amber-300">0 / 3</span>
+            </div>
+
+            <div class="flex items-center justify-between p-2.5 rounded-xl bg-white/[0.03] border border-white/5">
+              <span class="text-slate-200 font-semibold" data-i18n="req_30_streak">4. Maintain a 30-Day Daily Check-in Streak</span>
+              <span id="req-streak-val" class="font-mono font-bold text-amber-300">0 / 30</span>
             </div>
           </div>
         </div>
@@ -370,7 +397,7 @@
             <div>
               <h2 class="text-sm font-bold text-white" data-i18n="wallet_title">TON Wallet</h2>
               <p id="wallet-status-text" class="text-[11px] text-slate-400" data-i18n="wallet_ton_only_sub">
-                TON Wallet address only (Mobile Money removed)
+                TON Wallet address only
               </p>
             </div>
           </div>
@@ -395,11 +422,11 @@
 
           <div class="p-3 rounded-xl bg-white/[0.03] border border-white/5 flex items-center justify-between">
             <div>
-              <div class="text-[11px] text-slate-400" data-i18n="withdrawable_bal">Withdrawable $PUPPY</div>
+              <div class="text-[11px] text-slate-400" data-i18n="withdrawable_bal">Available Balance</div>
               <div class="text-lg font-black font-mono text-white mt-0.5"><span id="wallet-avail-balance">0</span> $PUPPY</div>
             </div>
             <div class="text-right">
-              <div class="text-[10px] text-slate-400" data-i18n="mining_locked_short">In 24h Mining</div>
+              <div class="text-[10px] text-slate-400" data-i18n="mining_locked_short">24h Mining Balance</div>
               <div class="text-xs font-mono font-bold text-cyan-300"><span id="wallet-mining-balance">0.00</span> $PUPPY</div>
             </div>
           </div>
@@ -418,7 +445,7 @@
       </section>
 
       <!-- ========================================================= -->
-      <!-- TAB 4: PROFILE (REFERRAL 50 + 10% + WELCOME 50, 6M ROADMAP) -->
+      <!-- TAB 4: PROFILE (REFERRAL, 6M ROADMAP + TOTAL SUPPLY 10M)  -->
       <!-- ========================================================= -->
       <section id="tab-profile" class="tab-pane space-y-4">
         <div class="glass-card rounded-2xl p-4 flex items-center gap-3.5">
@@ -474,7 +501,7 @@
           </div>
         </div>
 
-        <!-- 6-Month Mining Roadmap -->
+        <!-- 6-Month Mining Roadmap + Total Supply: 10,000,000 -->
         <div class="glass-card rounded-2xl p-4 border border-cyan-500/25 space-y-3">
           <div class="flex items-center justify-between">
             <div class="flex items-center gap-2">
@@ -486,18 +513,23 @@
             </span>
           </div>
 
+          <div class="p-2.5 rounded-xl bg-amber-500/10 border border-amber-400/30 flex items-center justify-between">
+            <span class="text-xs font-bold text-amber-300" data-i18n="total_supply_label">Total Supply</span>
+            <span class="text-xs font-mono font-black text-white">10,000,000 $PUPPY</span>
+          </div>
+
           <div class="space-y-2.5 text-xs">
             <div class="p-2.5 rounded-xl bg-white/[0.03] border border-white/5">
               <div class="font-bold text-amber-300" data-i18n="rm_m1_2">Months 1–2: Launch & 24h Mining</div>
-              <div class="text-[11px] text-slate-400 mt-0.5" data-i18n="rm_m1_2_desc">24h mining cycles (2 $PUPPY/hr), ad video tasks, and referral network growth.</div>
+              <div class="text-[11px] text-slate-400 mt-0.5" data-i18n="rm_m1_2_desc">24h mining cycles (2 $PUPPY/hr), daily check-ins, ad video tasks, and referral growth.</div>
             </div>
             <div class="p-2.5 rounded-xl bg-white/[0.03] border border-white/5">
               <div class="font-bold text-cyan-300" data-i18n="rm_m3_4">Months 3–4: Achievements & TON Verification</div>
-              <div class="text-[11px] text-slate-400 mt-0.5" data-i18n="rm_m3_4_desc">Invite milestone rewards (3, 10, 50, 100 friends) and TON wallet verification.</div>
+              <div class="text-[11px] text-slate-400 mt-0.5" data-i18n="rm_m3_4_desc">Invite milestone rewards (3, 10, 50, 100 friends), 30-day streak & TON wallet check.</div>
             </div>
             <div class="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30">
               <div class="font-bold text-emerald-300" data-i18n="rm_m5_6">Months 5–6: Mining Ends & Market Listing</div>
-              <div class="text-[11px] text-slate-300 mt-0.5" data-i18n="rm_m5_6_desc">Mining concludes after 6 months and $PUPPY launches on the market!</div>
+              <div class="text-[11px] text-slate-300 mt-0.5" data-i18n="rm_m5_6_desc">Mining concludes after 6 months (10,000,000 total supply) and $PUPPY lists on the market!</div>
             </div>
           </div>
         </div>
@@ -649,11 +681,14 @@
       username: '@puppy_miner',
       firstName: 'Puppy Miner',
       lang: 'en', // 'en' | 'ja'
-      balance: 0.00, // Available Balance (withdrawable / spent)
-      miningBalance: 0.00, // Mined during active 24h cycle; moves to Available Balance upon Claim
+      balance: 0.00, // Available Balance
+      miningBalance: 0.00, // 24h Mining Balance (moves to Available Balance upon Claim)
       cycleStatus: 'ready', // 'ready' | 'active' | 'completed'
       cycleStartedAt: null,
       cycleRemainingSec: CYCLE_DURATION_SEC,
+      dailyStreak: 0,
+      lastCheckinDate: null,
+      dailyClaimedToday: false,
       completedTasksCount: 0,
       invitedCount: 0,
       unclaimedRef: 0,
@@ -694,7 +729,12 @@
         reactor_hint_completed: '24h finished! Tap to Claim into Available Balance and restart when ready.',
         leaderboard_title: 'Top Miners Leaderboard',
         tasks_title: 'Missions & Achievements',
-        tasks_subtitle: 'Watch ad videos (+9 $PUPPY) & unlock invite milestones.',
+        tasks_subtitle: 'Daily check-in, ad videos (+9 $PUPPY) & invite milestones.',
+        daily_checkin: 'Daily Check-in',
+        current_streak_label: 'Current Streak:',
+        days_unit: 'days',
+        checkin_btn: 'Claim Daily',
+        checkin_done: 'Claimed ✓',
         ad_video_tasks_header: 'Ad Video Tasks (3 Videos per Set • +9 $PUPPY)',
         ad_set_1_title: 'Ad Video Set 1 (3 Videos)',
         ad_set_2_title: 'Ad Video Set 2 (3 Videos)',
@@ -709,6 +749,7 @@
         req_200_tasks: '1. Complete 200 Tasks',
         req_5000_bal: '2. Have 5,000 $PUPPY in Available Balance',
         req_3_invites: '3. Invite at least 3 Friends',
+        req_30_streak: '4. Maintain a 30-Day Daily Check-in Streak',
         wallet_title: 'TON Wallet',
         wallet_ton_only_sub: 'TON Wallet address only',
         ton_address_label: 'Your TON Wallet Address',
@@ -725,12 +766,13 @@
         copy_btn: 'Copy',
         roadmap_title: '6-Month Mining Roadmap',
         roadmap_duration: '6 MONTHS ONLY',
+        total_supply_label: 'Total Supply',
         rm_m1_2: 'Months 1–2: Launch & 24h Mining',
-        rm_m1_2_desc: '24h mining cycles (2 $PUPPY/hr), ad video tasks, and referral network growth.',
+        rm_m1_2_desc: '24h mining cycles (2 $PUPPY/hr), daily check-ins, ad video tasks, and referral growth.',
         rm_m3_4: 'Months 3–4: Achievements & TON Verification',
-        rm_m3_4_desc: 'Invite milestone rewards (3, 10, 50, 100 friends) and TON wallet verification.',
+        rm_m3_4_desc: 'Invite milestone rewards (3, 10, 50, 100 friends), 30-day streak & TON wallet check.',
         rm_m5_6: 'Months 5–6: Mining Ends & Market Listing',
-        rm_m5_6_desc: 'Mining concludes after 6 months and $PUPPY launches on the market!',
+        rm_m5_6_desc: 'Mining concludes after 6 months (10,000,000 total supply) and $PUPPY lists on the market!',
         setting_lang: 'Language',
         setting_haptic: 'Haptic Vibration',
         setting_haptic_sub: 'Vibration feedback',
@@ -762,7 +804,12 @@
         reactor_hint_completed: '24時間完了！タップして利用可能残高へClaimし、次回を開始してください。',
         leaderboard_title: 'トップマイナーランキング',
         tasks_title: 'ミッション＆実績',
-        tasks_subtitle: '広告動画視聴（+9 $PUPPY）と招待実績を達成しよう。',
+        tasks_subtitle: 'デイリーチェックイン、広告動画（+9 $PUPPY）、招待実績。',
+        daily_checkin: 'デイリーチェックイン',
+        current_streak_label: '連続日数:',
+        days_unit: '日',
+        checkin_btn: '本日分を受取',
+        checkin_done: '受取済 ✓',
         ad_video_tasks_header: '広告動画タスク（各セット動画3本 • +9 $PUPPY）',
         ad_set_1_title: '広告動画セット 1（動画3本）',
         ad_set_2_title: '広告動画セット 2（動画3本）',
@@ -777,6 +824,7 @@
         req_200_tasks: '1. タスクを200回完了する',
         req_5000_bal: '2. 利用可能残高に 5,000 $PUPPY 保有',
         req_3_invites: '3. 友達を3人以上招待する',
+        req_30_streak: '4. 30日間の連続チェックイン達成',
         wallet_title: 'TONウォレット',
         wallet_ton_only_sub: 'TONウォレットアドレス専用',
         ton_address_label: 'あなたのTONウォレットアドレス',
@@ -793,12 +841,13 @@
         copy_btn: 'コピー',
         roadmap_title: '6ヶ月マイニングロードマップ',
         roadmap_duration: '全6ヶ月限定',
+        total_supply_label: '総供給量 (Total Supply)',
         rm_m1_2: '1〜2ヶ月目：ローンチ＆24時間マイニング',
-        rm_m1_2_desc: '24時間サイクル（2 $PUPPY/時間）、広告動画タスク、招待ネットワーク拡大。',
+        rm_m1_2_desc: '24時間サイクル（2 $PUPPY/時間）、デイリーチェックイン、広告動画タスク、招待拡大。',
         rm_m3_4: '3〜4ヶ月目：実績報酬＆TON連携確認',
-        rm_m3_4_desc: '3・10・50・100人招待の達成報酬とTONウォレット確認。',
+        rm_m3_4_desc: '招待実績報酬（3・10・50・100人）、30日連続チェックイン、TONウォレット確認。',
         rm_m5_6: '5〜6ヶ月目：マイニング終了＆市場上場',
-        rm_m5_6_desc: '6ヶ月でマイニングが終了し、$PUPPY が市場に上場します！',
+        rm_m5_6_desc: '6ヶ月でマイニングが終了（総供給量 10,000,000）し、$PUPPY が市場に上場します！',
         setting_lang: '言語',
         setting_haptic: 'バイブレーション',
         setting_haptic_sub: '触覚フィードバック',
@@ -815,7 +864,11 @@
     };
 
     function getStorageKey(tgId) {
-      return `puppy_miner_v2_${tgId}`;
+      return `puppy_miner_v3_${tgId}`;
+    }
+
+    function getTodayISO() {
+      return new Date().toISOString().slice(0, 10);
     }
 
     function saveLocalBackup() {
@@ -829,6 +882,8 @@
           miningBalance: state.miningBalance,
           cycleStatus: state.cycleStatus,
           cycleStartedAt: state.cycleStartedAt,
+          dailyStreak: state.dailyStreak,
+          lastCheckinDate: state.lastCheckinDate,
           completedTasksCount: state.completedTasksCount,
           invitedCount: state.invitedCount,
           unclaimedRef: state.unclaimedRef,
@@ -855,6 +910,9 @@
         state.miningBalance = Number(p.miningBalance || 0);
         state.cycleStatus = p.cycleStatus || 'ready';
         state.cycleStartedAt = p.cycleStartedAt || null;
+        state.dailyStreak = Number(p.dailyStreak || 0);
+        state.lastCheckinDate = p.lastCheckinDate || null;
+        state.dailyClaimedToday = state.lastCheckinDate === getTodayISO();
         state.completedTasksCount = Number(p.completedTasksCount || 0);
         state.invitedCount = Number(p.invitedCount || 0);
         state.unclaimedRef = Number(p.unclaimedRef || 0);
@@ -911,6 +969,8 @@
         session_mined: Number(state.miningBalance.toFixed(2)),
         cycle_status: state.cycleStatus,
         cycle_started_at: state.cycleStartedAt,
+        daily_streak: state.dailyStreak,
+        last_checkin_date: state.lastCheckinDate,
         wallet_address: state.walletAddress || null,
         unclaimed_ref_bonus: Number(state.unclaimedRef.toFixed(2)),
         total_ref_earned: Number(state.totalRefEarned.toFixed(2)),
@@ -976,7 +1036,6 @@
         }
 
         if (!existingUser) {
-          // New user: Welcome bonus of +50 $PUPPY when invited via ref_<tgId>
           let referrerId = null;
           let welcomeBonus = 0;
           if (startParam && startParam.startsWith('ref_')) {
@@ -1016,6 +1075,11 @@
           }
         } else {
           state.balance = Math.max(state.balance, Number(existingUser.balance || 0));
+          state.dailyStreak = Math.max(state.dailyStreak, Number(existingUser.daily_streak || 0));
+          if (existingUser.last_checkin_date) {
+            state.lastCheckinDate = existingUser.last_checkin_date;
+            state.dailyClaimedToday = state.lastCheckinDate === getTodayISO();
+          }
           state.unclaimedRef = Math.max(state.unclaimedRef, Number(existingUser.unclaimed_ref_bonus || 0));
           state.totalRefEarned = Math.max(state.totalRefEarned, Number(existingUser.total_ref_earned || 0));
           if (existingUser.wallet_address && !state.walletAddress) {
@@ -1045,7 +1109,7 @@
     }
 
     // =========================================================
-    // 1. 24H MINING ENGINE (2/HR = 48/24H, LOCKED UNTIL CLAIM)
+    // 24H MINING ENGINE (2/HR = 48/24H, LOCKED UNTIL CLAIM)
     // =========================================================
     function formatSecondsHMS(totalSec) {
       const s = Math.max(0, Math.floor(totalSec));
@@ -1069,7 +1133,6 @@
     }
 
     function handleReactorInteraction(e) {
-      // If 24h cycle finished -> Claim into Available Balance and stop until next Start
       if (state.cycleStatus === 'completed') {
         const claimedAmount = Number((state.miningBalance > 0 ? state.miningBalance : DAILY_MINING_CAP).toFixed(2));
         state.balance = Number((state.balance + claimedAmount).toFixed(2));
@@ -1093,7 +1156,6 @@
         return;
       }
 
-      // If ready -> Start 24h mining cycle (2 $PUPPY/hr -> into Mining Balance)
       if (state.cycleStatus === 'ready') {
         state.cycleStatus = 'active';
         state.cycleStartedAt = new Date().toISOString();
@@ -1113,7 +1175,6 @@
         return;
       }
 
-      // Already active -> Inform user that mining runs automatically for 24h until Claim
       triggerHaptic(10);
       showToast(
         state.lang === 'ja'
@@ -1139,8 +1200,73 @@
     }
 
     // =========================================================
-    // 2 & 4. AD VIDEOS (3 SETS x 3 VIDEOS = +9), ACHIEVEMENTS & ELIGIBILITY
+    // DAILY CHECK-IN, AD VIDEOS, ACHIEVEMENTS & 30-DAY ELIGIBILITY
     // =========================================================
+    function renderStreak() {
+      const grid = document.getElementById('streak-grid');
+      if (!grid) return;
+      const rewards = ['100', '250', '500', '1K', '1.5K', '2.5K', '5K'];
+      const modDay = state.dailyStreak % 7;
+
+      grid.innerHTML = rewards.map((amt, idx) => {
+        const day = idx + 1;
+        const isDone = state.dailyClaimedToday ? day <= (modDay === 0 ? 7 : modDay) : day <= modDay;
+        const isNext = !state.dailyClaimedToday && day === (modDay % 7) + 1;
+        return `
+          <div class="rounded-xl py-2 px-1 border ${
+            isNext ? 'bg-amber-500/20 border-amber-400 text-amber-300'
+              : isDone ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400'
+              : 'bg-white/[0.02] border-white/5 text-slate-500'
+          }">
+            <div class="text-[9px] font-bold">D${day}</div>
+            <div class="text-[11px] font-black font-mono mt-0.5">${isDone ? '✓' : amt}</div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('daily-streak-count').textContent = state.dailyStreak;
+
+      const btn = document.getElementById('daily-claim-btn');
+      if (btn) {
+        if (state.dailyClaimedToday) {
+          btn.className = 'px-3 py-1.5 rounded-xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 font-extrabold text-xs';
+          btn.innerHTML = `<span>${i18n[state.lang].checkin_done}</span>`;
+        } else {
+          btn.className = 'px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs transition active:scale-95';
+          btn.innerHTML = `<span>${i18n[state.lang].checkin_btn}</span>`;
+        }
+      }
+    }
+
+    function claimDailyStreak() {
+      if (state.dailyClaimedToday) {
+        showToast(
+          state.lang === 'ja' ? '本日のチェックインは受取済みです' : 'Today’s check-in already claimed!',
+          '✅'
+        );
+        return;
+      }
+      const nextStreak = state.dailyStreak + 1;
+      const dayRewards = [100, 250, 500, 1000, 1500, 2500, 5000];
+      const rewardIdx = ((nextStreak - 1) % 7);
+      const reward = dayRewards[rewardIdx] || 100;
+
+      state.dailyStreak = nextStreak;
+      state.lastCheckinDate = getTodayISO();
+      state.dailyClaimedToday = true;
+      state.completedTasksCount += 1;
+      state.balance = Number((state.balance + reward).toFixed(2));
+
+      recordTransaction(`Daily Check-in (Day ${nextStreak})`, `デイリーチェックイン（${nextStreak}日目）`, reward);
+      saveProgressToDatabase();
+      triggerHaptic(30);
+      playTone(880, 0.15, 'sine');
+      showToast(`+${reward.toLocaleString()} $PUPPY!`, '🔥');
+      renderStreak();
+      renderEligibilityTask();
+      updateUI();
+    }
+
     function renderTasks() {
       const adContainer = document.getElementById('ad-tasks-container');
       const achContainer = document.getElementById('achievement-tasks-container');
@@ -1183,9 +1309,7 @@
       achContainer.innerHTML = state.achievements.map(ach => {
         if (ach.claimed) claimedCount++;
         const unlocked = state.invitedCount >= ach.targetInvites;
-        const label = state.lang === 'ja'
-          ? `${dict.ach_prefix} ${ach.targetInvites} ${dict.ach_suffix}`
-          : `${dict.ach_prefix} ${ach.targetInvites} ${dict.ach_suffix}`;
+        const label = `${dict.ach_prefix} ${ach.targetInvites} ${dict.ach_suffix}`;
 
         let btnHtml = '';
         if (ach.claimed) {
@@ -1263,14 +1387,20 @@
     }
 
     function isWithdrawalEligible() {
-      return state.completedTasksCount >= 200 && state.balance >= 5000 && state.invitedCount >= 3;
+      return (
+        state.completedTasksCount >= 200 &&
+        state.balance >= 5000 &&
+        state.invitedCount >= 3 &&
+        state.dailyStreak >= 30
+      );
     }
 
     function renderEligibilityTask() {
       const tasksOk = state.completedTasksCount >= 200;
       const balOk = state.balance >= 5000;
       const refOk = state.invitedCount >= 3;
-      const eligible = tasksOk && balOk && refOk;
+      const streakOk = state.dailyStreak >= 30;
+      const eligible = tasksOk && balOk && refOk && streakOk;
 
       const badge = document.getElementById('eligibility-badge');
       if (badge) {
@@ -1300,10 +1430,16 @@
         rVal.textContent = `${state.invitedCount} / 3`;
         rVal.className = refOk ? 'font-mono font-bold text-emerald-400' : 'font-mono font-bold text-amber-300';
       }
+
+      const sVal = document.getElementById('req-streak-val');
+      if (sVal) {
+        sVal.textContent = `${state.dailyStreak} / 30`;
+        sVal.className = streakOk ? 'font-mono font-bold text-emerald-400' : 'font-mono font-bold text-amber-300';
+      }
     }
 
     // =========================================================
-    // 3. WALLET (TON ADDRESS ONLY) & WITHDRAWAL
+    // WALLET (TON ADDRESS ONLY) & WITHDRAWAL
     // =========================================================
     function saveTonWalletAddress() {
       const input = document.getElementById('ton-wallet-address-input');
@@ -1323,8 +1459,8 @@
       if (!isWithdrawalEligible()) {
         showToast(
           state.lang === 'ja'
-            ? '出金条件（200タスク・5,000残高・3人招待）を完了してください'
-            : 'Complete eligibility (200 tasks, 5,000 Available $PUPPY, 3 invites)',
+            ? '出金条件（200タスク・5,000残高・3人招待・30日連続チェックイン）を達成してください'
+            : 'Complete all eligibility rules (200 tasks, 5,000 balance, 3 invites, 30-day streak)',
           '🔒'
         );
         return;
@@ -1367,7 +1503,7 @@
     }
 
     // =========================================================
-    // 5. REFERRALS & TRANSACTIONS
+    // REFERRALS & TRANSACTIONS
     // =========================================================
     function claimReferralRewards() {
       if (state.unclaimedRef <= 0) {
@@ -1529,6 +1665,7 @@
     }
 
     function renderAll() {
+      renderStreak();
       renderTasks();
       renderTransactions();
       renderLeaderboard();
@@ -1605,6 +1742,7 @@
         emblem.textContent = '🐶';
       }
 
+      renderStreak();
       renderEligibilityTask();
       renderLeaderboard();
     }
@@ -1613,7 +1751,6 @@
     setInterval(() => {
       if (state.cycleStatus === 'active') {
         state.cycleRemainingSec = Math.max(0, state.cycleRemainingSec - 0.25);
-        // 2 $PUPPY per hour = 2 / 14400 per 0.25s
         const inc = HOURLY_MINING_RATE / 14400;
         state.miningBalance = Math.min(DAILY_MINING_CAP, Number((state.miningBalance + inc).toFixed(4)));
 
