@@ -4,7 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Puppy Miner — Telegram Mini App</title>
-  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src='//libtl.com/sdk.js' data-zone='11071335' data-sdk='show_11071335'></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1128,27 +1129,67 @@
       setTimeout(() => floater.remove(), 850);
     }
 
+    // =========================================================
+    // MONETAG REWARDED INTERSTITIAL (ZONE 11071335)
+    // =========================================================
+    let isAdShowing = false;
+
+    function showMonetagRewardedAd(onSuccess) {
+      if (isAdShowing) return;
+      isAdShowing = true;
+
+      showToast(
+        state.lang === 'ja' ? '広告を読み込み中...' : 'Loading ad...',
+        '⏳'
+      );
+
+      const adPromise =
+        typeof window.show_11071335 === 'function'
+          ? window.show_11071335()
+          : Promise.resolve();
+
+      adPromise
+        .then(() => {
+          isAdShowing = false;
+          if (typeof onSuccess === 'function') {
+            onSuccess();
+          }
+        })
+        .catch(() => {
+          isAdShowing = false;
+          showToast(
+            state.lang === 'ja'
+              ? '広告の視聴が完了しませんでした。もう一度お試しください。'
+              : 'Ad was not completed. Please watch the full ad to claim.',
+            '⚠️'
+          );
+        });
+    }
+
     function handleReactorInteraction(e) {
       if (state.cycleStatus === 'completed') {
-        const claimedAmount = Number((state.miningBalance > 0 ? state.miningBalance : DAILY_MINING_CAP).toFixed(2));
-        state.balance = Number((state.balance + claimedAmount).toFixed(2));
-        state.miningBalance = 0;
-        state.cycleStatus = 'ready';
-        state.cycleStartedAt = null;
-        state.cycleRemainingSec = CYCLE_DURATION_SEC;
+        showMonetagRewardedAd(() => {
+          if (state.cycleStatus !== 'completed') return;
+          const claimedAmount = Number((state.miningBalance > 0 ? state.miningBalance : DAILY_MINING_CAP).toFixed(2));
+          state.balance = Number((state.balance + claimedAmount).toFixed(2));
+          state.miningBalance = 0;
+          state.cycleStatus = 'ready';
+          state.cycleStartedAt = null;
+          state.cycleRemainingSec = CYCLE_DURATION_SEC;
 
-        recordTransaction('24h Mining Claim', '24時間マイニング受取', claimedAmount);
-        saveProgressToDatabase();
-        triggerHaptic(30);
-        playTone(860, 0.16, 'sine');
-        spawnFloatingParticle(e, `+${claimedAmount.toFixed(0)} $PUPPY`);
-        showToast(
-          state.lang === 'ja'
-            ? `+${claimedAmount.toFixed(2)} $PUPPY を利用可能残高へClaimしました！`
-            : `Claimed +${claimedAmount.toFixed(2)} $PUPPY to Available Balance!`,
-          '🎉'
-        );
-        updateUI();
+          recordTransaction('24h Mining Claim', '24時間マイニング受取', claimedAmount);
+          saveProgressToDatabase();
+          triggerHaptic(30);
+          playTone(860, 0.16, 'sine');
+          spawnFloatingParticle(e, `+${claimedAmount.toFixed(0)} $PUPPY`);
+          showToast(
+            state.lang === 'ja'
+              ? `広告完了！+${claimedAmount.toFixed(2)} $PUPPY を利用可能残高へClaimしました！`
+              : `Ad watched! Claimed +${claimedAmount.toFixed(2)} $PUPPY to Available Balance!`,
+            '🎉'
+          );
+          updateUI();
+        });
         return;
       }
 
@@ -1226,24 +1267,32 @@
         );
         return;
       }
-      const nextStreak = state.dailyStreak + 1;
-      const rewardIdx = ((nextStreak - 1) % 7);
-      const reward = DAILY_STREAK_REWARDS[rewardIdx] ?? 7;
+      showMonetagRewardedAd(() => {
+        if (state.dailyClaimedToday) return;
+        const nextStreak = state.dailyStreak + 1;
+        const rewardIdx = ((nextStreak - 1) % 7);
+        const reward = DAILY_STREAK_REWARDS[rewardIdx] ?? 7;
 
-      state.dailyStreak = nextStreak;
-      state.lastCheckinDate = getTodayISO();
-      state.dailyClaimedToday = true;
-      state.completedTasksCount += 1;
-      state.balance = Number((state.balance + reward).toFixed(2));
+        state.dailyStreak = nextStreak;
+        state.lastCheckinDate = getTodayISO();
+        state.dailyClaimedToday = true;
+        state.completedTasksCount += 1;
+        state.balance = Number((state.balance + reward).toFixed(2));
 
-      recordTransaction(`Daily Check-in (Day ${nextStreak})`, `デイリーチェックイン（${nextStreak}日目）`, reward);
-      saveProgressToDatabase();
-      triggerHaptic(30);
-      playTone(880, 0.15, 'sine');
-      showToast(`+${reward} $PUPPY!`, '🔥');
-      renderStreak();
-      renderEligibilityTask();
-      updateUI();
+        recordTransaction(`Daily Check-in (Day ${nextStreak})`, `デイリーチェックイン（${nextStreak}日目）`, reward);
+        saveProgressToDatabase();
+        triggerHaptic(30);
+        playTone(880, 0.15, 'sine');
+        showToast(
+          state.lang === 'ja'
+            ? `広告完了！+${reward} $PUPPY 獲得！`
+            : `Ad watched! +${reward} $PUPPY claimed!`,
+          '🔥'
+        );
+        renderStreak();
+        renderEligibilityTask();
+        updateUI();
+      });
     }
 
     function renderTasks() {
@@ -1322,17 +1371,20 @@
     function watchNextAdVideo(setId) {
       const set = state.adSets.find(s => s.id === setId);
       if (!set || set.videosWatched >= set.videosRequired) return;
-      set.videosWatched += 1;
-      saveLocalBackup();
-      triggerHaptic(14);
-      playTone(680, 0.08, 'sine');
-      showToast(
-        state.lang === 'ja'
-          ? `広告動画 ${set.videosWatched}/${set.videosRequired} 完了！`
-          : `Ad video ${set.videosWatched}/${set.videosRequired} watched!`,
-        '🎬'
-      );
-      renderTasks();
+      showMonetagRewardedAd(() => {
+        if (set.videosWatched >= set.videosRequired) return;
+        set.videosWatched += 1;
+        saveLocalBackup();
+        triggerHaptic(14);
+        playTone(680, 0.08, 'sine');
+        showToast(
+          state.lang === 'ja'
+            ? `広告動画 ${set.videosWatched}/${set.videosRequired} 完了！`
+            : `Ad video ${set.videosWatched}/${set.videosRequired} watched!`,
+          '🎬'
+        );
+        renderTasks();
+      });
     }
 
     function claimAdSet(setId) {
