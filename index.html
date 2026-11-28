@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Puppy Miner — Telegram Mini App</title>
-    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script src='//libtl.com/sdk.js' data-zone='11071335' data-sdk='show_11071335'></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.tailwindcss.com"></script>
@@ -674,6 +674,7 @@
     const HOURLY_MINING_RATE = 2; // 2 $PUPPY/hr = 48 $PUPPY/24h
     const DAILY_MINING_CAP = 48;
     const DAILY_STREAK_REWARDS = [7, 12, 17, 22, 27, 32, 40];
+    const AD_SET_COOLDOWN_MS = 12 * 60 * 60 * 1000; // 12 hours
 
     const state = {
       tgId: 849201743,
@@ -696,9 +697,9 @@
       hapticEnabled: true,
       soundEnabled: true,
       adSets: [
-        { id: 'ad_set_1', videosRequired: 3, videosWatched: 0, reward: 9, status: 'watch' },
-        { id: 'ad_set_2', videosRequired: 3, videosWatched: 0, reward: 9, status: 'watch' },
-        { id: 'ad_set_3', videosRequired: 3, videosWatched: 0, reward: 9, status: 'watch' }
+        { id: 'ad_set_1', videosRequired: 3, videosWatched: 0, reward: 9, status: 'watch', claimedAt: null },
+        { id: 'ad_set_2', videosRequired: 3, videosWatched: 0, reward: 9, status: 'watch', claimedAt: null },
+        { id: 'ad_set_3', videosRequired: 3, videosWatched: 0, reward: 9, status: 'watch', claimedAt: null }
       ],
       achievements: [
         { id: 'ach_3', targetInvites: 3, reward: 15, claimed: false },
@@ -920,10 +921,31 @@
         if (Array.isArray(p.transactions)) state.transactions = p.transactions;
 
         syncMiningProgressFromElapsed();
+        resetExpiredAdSets();
         return true;
       } catch (e) {
         return false;
       }
+    }
+
+    function resetExpiredAdSets() {
+      let changed = false;
+      const now = Date.now();
+      state.adSets.forEach(set => {
+        if (set.status === 'claimed' && set.claimedAt) {
+          const elapsed = now - Number(set.claimedAt);
+          if (elapsed >= AD_SET_COOLDOWN_MS) {
+            set.status = 'watch';
+            set.videosWatched = 0;
+            set.claimedAt = null;
+            changed = true;
+          }
+        }
+      });
+      if (changed) {
+        saveLocalBackup();
+      }
+      return changed;
     }
 
     function syncMiningProgressFromElapsed() {
@@ -1143,12 +1165,18 @@
         '⏳'
       );
 
-      const adPromise =
-        typeof window.show_11071335 === 'function'
-          ? window.show_11071335()
-          : Promise.resolve();
+      if (typeof window.show_11071335 !== 'function') {
+        isAdShowing = false;
+        showToast(
+          state.lang === 'ja'
+            ? '広告SDKの読み込みに失敗しました。再読み込みしてください。'
+            : 'Ad SDK failed to load. Please reopen the app.',
+          '⚠️'
+        );
+        return;
+      }
 
-      adPromise
+      window.show_11071335()
         .then(() => {
           isAdShowing = false;
           if (typeof onSuccess === 'function') {
@@ -1312,7 +1340,9 @@
 
         let actionBtn = '';
         if (set.status === 'claimed') {
-          actionBtn = `<span class="px-3 py-1.5 rounded-xl bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 text-xs font-bold">${dict.claimed_btn}</span>`;
+          const remMs = set.claimedAt ? Math.max(0, AD_SET_COOLDOWN_MS - (Date.now() - Number(set.claimedAt))) : 0;
+          const remText = formatSecondsHMS(remMs / 1000);
+          actionBtn = `<span id="ad-cooldown-${set.id}" class="px-2.5 py-1.5 rounded-xl bg-white/5 text-amber-300 border border-amber-500/25 font-mono text-[11px] font-bold">⏳ ${remText}</span>`;
         } else if (set.videosWatched >= set.videosRequired) {
           actionBtn = `<button type="button" onclick="claimAdSet('${set.id}')" class="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-extrabold text-xs shadow-md active:scale-95 transition">${dict.claim_btn} +${set.reward}</button>`;
         } else {
@@ -1391,6 +1421,7 @@
       const set = state.adSets.find(s => s.id === setId);
       if (!set || set.status === 'claimed' || set.videosWatched < set.videosRequired) return;
       set.status = 'claimed';
+      set.claimedAt = Date.now();
       state.completedTasksCount += 1;
       state.balance = Number((state.balance + set.reward).toFixed(2));
       recordTransaction('Ad Video Task (+9)', '広告動画タスク (+9)', set.reward);
@@ -1797,6 +1828,20 @@
             '🎉'
           );
         }
+      }
+
+      if (resetExpiredAdSets()) {
+        renderTasks();
+      } else {
+        state.adSets.forEach(set => {
+          if (set.status === 'claimed' && set.claimedAt) {
+            const el = document.getElementById(`ad-cooldown-${set.id}`);
+            if (el) {
+              const remMs = Math.max(0, AD_SET_COOLDOWN_MS - (Date.now() - Number(set.claimedAt)));
+              el.textContent = `⏳ ${formatSecondsHMS(remMs / 1000)}`;
+            }
+          }
+        });
       }
 
       dbSyncTickCounter++;
